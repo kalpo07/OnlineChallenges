@@ -14,68 +14,84 @@ namespace TicTacToe.API.Services
             new[] { 2, 4, 6 }
         };
 
-        private static readonly int[] Corners = { 0, 2, 6, 8 };
-
-        // TODO: Greedy heuristic meets the spec. Minimax would make the computer unbeatable — left as future improvement.
+        // Minimax: evaluates every possible game continuation and picks the move
+        // with the best guaranteed outcome for O. On a 3x3 board the search tree
+        // is small enough that no depth limit or alpha-beta pruning is needed.
+        // Result: the computer never loses — it wins when the opponent makes a
+        // mistake and draws against perfect play.
         public int GetBestMove(string[] board)
         {
-            var winningMove = FindWinningMove(board, "O");
-            if (winningMove.HasValue)
-            {
-                return winningMove.Value;
-            }
-
-            var blockingMove = FindWinningMove(board, "X");
-            if (blockingMove.HasValue)
-            {
-                return blockingMove.Value;
-            }
-
-            if (string.IsNullOrEmpty(board[4]))
-            {
-                return 4;
-            }
-
-            foreach (var corner in Corners)
-            {
-                if (string.IsNullOrEmpty(board[corner]))
-                {
-                    return corner;
-                }
-            }
+            var bestScore = int.MinValue;
+            var bestMove = -1;
 
             for (var i = 0; i < board.Length; i++)
             {
-                if (string.IsNullOrEmpty(board[i]))
+                if (!string.IsNullOrEmpty(board[i])) continue;
+
+                board[i] = "O";
+                var score = Minimax(board, depth: 0, isMaximising: false);
+                board[i] = string.Empty;
+
+                if (score > bestScore)
                 {
-                    return i;
+                    bestScore = score;
+                    bestMove = i;
                 }
             }
 
-            throw new InvalidOperationException("No empty cells available for a move.");
+            if (bestMove == -1)
+                throw new InvalidOperationException("No empty cells available for a move.");
+
+            return bestMove;
         }
 
-        // Finds a cell that completes a line for the given mark: used both to find the
-        // computer's own winning move (mark = "O") and to find a move to block (mark = "X").
-        private static int? FindWinningMove(string[] board, string mark)
+        // Returns a score from O's perspective:
+        //   +10 - depth  →  O wins (sooner wins score higher)
+        //   -10 + depth  →  X wins (later losses score higher)
+        //    0           →  draw
+        private int Minimax(string[] board, int depth, bool isMaximising)
         {
-            foreach (var combination in WinningCombinations)
+            var result = Evaluate(board);
+            if (result.HasValue)
+                return result.Value - depth * Math.Sign(result.Value);
+
+            if (isMaximising)
             {
-                var a = combination[0];
-                var b = combination[1];
-                var c = combination[2];
-
-                var cells = new[] { board[a], board[b], board[c] };
-                var markCount = cells.Count(cell => cell == mark);
-                var emptyIndex = Array.FindIndex(cells, string.IsNullOrEmpty);
-
-                if (markCount == 2 && emptyIndex >= 0)
+                var best = int.MinValue;
+                for (var i = 0; i < board.Length; i++)
                 {
-                    return combination[emptyIndex];
+                    if (!string.IsNullOrEmpty(board[i])) continue;
+                    board[i] = "O";
+                    best = Math.Max(best, Minimax(board, depth + 1, isMaximising: false));
+                    board[i] = string.Empty;
                 }
+                return best;
+            }
+            else
+            {
+                var best = int.MaxValue;
+                for (var i = 0; i < board.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(board[i])) continue;
+                    board[i] = "X";
+                    best = Math.Min(best, Minimax(board, depth + 1, isMaximising: true));
+                    board[i] = string.Empty;
+                }
+                return best;
+            }
+        }
+
+        // Returns +10 if O has won, -10 if X has won, 0 for a draw, null if still in progress.
+        private static int? Evaluate(string[] board)
+        {
+            foreach (var combo in WinningCombinations)
+            {
+                var a = board[combo[0]];
+                if (!string.IsNullOrEmpty(a) && a == board[combo[1]] && a == board[combo[2]])
+                    return a == "O" ? 10 : -10;
             }
 
-            return null;
+            return board.Any(string.IsNullOrEmpty) ? null : 0;
         }
     }
 }
