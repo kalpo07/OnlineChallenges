@@ -6,7 +6,7 @@ upGrad PG Diploma, SQL Assignment SQL/02, MySQL. Group name: `Kalpendu_Das`.
 
 | Path | What it is | On GitHub? |
 |---|---|---|
-| `SQL_Farmers_Insurance_Analysis_Kalpendu_Das.sql` | The solution file (upGrad's starter file with a header added). You write your answers here. | Yes |
+| `SQL_Farmers_Insurance_Analysis_Kalpendu_Das.sql` | The solution file: upGrad's starter with all 29 answers filled in and tested. | Yes |
 | `setup/01_create_and_load.sql` | Creates the `ndap` database and table, then loads the data. Corrected version of upGrad's `insert_data_in_table.sql`. | Yes |
 | `setup/02_verify_load.sql` | Checks that the load worked (row count, years, NULLs). Changes nothing. | Yes |
 | `report/` | The executive summary PDF goes here. | Yes |
@@ -86,7 +86,18 @@ The submission page asks for two files uploaded directly (no GitHub link needed)
 
 Both must show the group name and the assignment title. The summary must be at most 250 words and list every assumption.
 
-## Notes for the report (assumptions so far)
+## Notes for the report (assumptions)
 - The table uses `DOUBLE` instead of the starter's `FLOAT` for amounts and areas, because `FLOAT` keeps only about 7 significant digits.
 - Blank cells in 13 columns (the Percentage… columns and the three LandArea columns) are stored as NULL, not 0.
 - "Year" in the questions is the `srcYear` column. `Year_` holds a text label such as "Calendar Year (Jan - Dec), 2020".
+- All premium and SumInsured columns are in lakhs of INR (scaling factor 100000 in column_description.csv). So INR 5,00,000 = 5 (Q9), 20 crores = 2,000 (Q17), 100 crores = 10,000 (Q18).
+- District-level results group by state and district together, because some district names appear in more than one state.
+- Q6: the land-area filter is applied to each district record before totalling by state.
+- Q12: ratio per state and year = total farmers covered / total population of the state's districts in that year.
+- Q16: the INNER JOIN links each record to the (state, district, year) combinations with Insurance units > 10.
+- Q17: returns the year in which each district recorded its highest premium.
+- Q20: compared at aggregate level (state total SumInsured vs the total SumInsured of the district with the highest total premium); the record-level comparison returns no rows.
+- Q21: state population = sum of its districts' TotalPopulation; the most populous state is Uttar Pradesh.
+- Q23, Q24: ranking and running totals are per district within each state.
+- Q28: only `srcYear` is changed; `YearCode` and `Year_` are left as loaded.
+- Indexes on (srcStateName, srcDistrictName, srcYear) and (srcYear) are created in the setup script.

@@ -5,6 +5,7 @@
 --   * Money/area columns use DOUBLE (FLOAT keeps only ~7 significant digits)
 --   * Blank cells in 13 columns are loaded as NULL (NULLIF)
 --   * Windows line endings ('\r\n') in data.csv
+--   * Indexes added on state, district and year for faster queries
 -- Before running: replace the path in LOAD DATA with your own (forward slashes).
 -- =============================================================================
 
@@ -90,6 +91,10 @@ SET PercentageMaleFarmersCovered    = NULLIF(@pMale, ''),
     LandAreaUrban                   = NULLIF(@laUrban, ''),
     LandAreaRural                   = NULLIF(@laRural, ''),
     LandArea                        = NULLIF(@la, '');
+
+-- Indexes for the columns the analysis queries filter, group and join on
+CREATE INDEX idx_state_district_year ON FarmersInsuranceData (srcStateName, srcDistrictName, srcYear);
+CREATE INDEX idx_year ON FarmersInsuranceData (srcYear);
 
 -- Quick check: expect 1870 rows
 SELECT COUNT(*) AS row_count FROM FarmersInsuranceData;
